@@ -1,0 +1,61 @@
+text,polarity,language,company
+"The customer support team solved my billing issue in less than ten minutes, truly impressive service.",1,english,CloudPay
+"App keeps crashing every time I try to transfer money and nobody answers the support line.",-1,english,NovaBank
+"Fast delivery, well-packaged order, and clear tracking updates from start to finish.",1,english,SwiftBox
+"Hidden fees on the invoice and impossible to cancel my subscription online.",-1,english,StreamMax
+"Friendly staff, clean branches, and very smooth onboarding for new business accounts.",1,english,MetroBank
+"Worst telecom provider I have ever used, constant signal drops and zero compensation.",-1,english,TelConnect
+"Reliable software that saved our team hours every week, worth every dollar.",1,english,WorkFlowPro
+"Waited three weeks for a refund after receiving a damaged item, completely unacceptable.",-1,english,ShopDirect
+"Great company culture, transparent leadership, and good work-life balance.",1,english,BrightTech
+"Toxic management and endless unpaid overtime with no recognition at all.",-1,english,RetailCorp
+"I wasn't expecting much, but the technician arrived on time and fixed everything neatly.",1,english,HomeFix
+"Not worth the price, the interface is buggy and slow even after the latest update.",-1,english,DataSync
+"Very helpful driver and punctual pickup, made my daily commute stress-free.",1,english,RideNow
+"They charged my card twice and customer care kept closing my ticket without reading it.",-1,english,PayEase
+"Excellent food quality and still hot when it arrived at my door.",1,english,QuickBite
+"Cold food, missing items, and the rider refused to come to the building entrance.",-1,english,QuickBite
+"Simple pricing, no surprises, and instant confirmation by email.",1,english,TravelGo
+"Flight rebooking took four hours on hold and the agent was rude.",-1,english,TravelGo
+"Outstanding product durability, I have been a loyal customer for five years.",1,english,NordicGear
+"Poor build quality, broke after two days of normal use and warranty was denied.",-1,english,NordicGear
+"Service client très réactif et livraison reçue dès le lendemain en parfait état.",1,french,ColisExpress
+"Application inutilisable depuis la dernière mise à jour, impossible de valider mon panier.",-1,french,ShopFrance
+"Équipe accueillante, explications claires et dossier traité rapidement sans paperasse inutile.",1,french,BanqueAzur
+"Des frais cachés prélevés sans préavis et un service client injoignable au téléphone.",-1,french,BanqueAzur
+"Très satisfait de la qualité du réseau fibre, aucune coupure depuis six mois.",1,french,FibrePlus
+"Pannes répétées chaque semaine et technicien qui ne se présente même pas au rendez-vous.",-1,french,FibrePlus
+"Interface intuitive et gain de temps énorme pour toute notre équipe comptable.",1,french,ComptaCloud
+"Logiciel lent, plein de bugs et support technique qui répond avec trois semaines de retard.",-1,french,ComptaCloud
+"Bonne ambiance de travail, management à l'écoute et vrais avantages pour les salariés.",1,french,HexaTech
+"Aucune reconnaissance, pression constante et promesses d'augmentation jamais tenues.",-1,french,HexaTech
+"Je ne m'attendais pas à un aussi bon accueil, tout était propre et bien organisé.",1,french,HotelLumiere
+"Chambre bruyante, climatisation en panne et personnel indifférent à nos remarques.",-1,french,HotelLumiere
+"Commande conforme à la description, emballage soigné et prix très raisonnable.",1,french,MaisonBio
+"Produit défectueux dès l'ouverture et remboursement toujours bloqué après un mois.",-1,french,MaisonBio
+"Chauffeur ponctuel, conduite souple et tarif transparent dès la réservation.",1,french,VTCParis
+"Course annulée à la dernière minute sans explication et débit maintenu sur ma carte.",-1,french,VTCParis
+"Plateforme fiable, paiement sécurisé et suivi de colis précis à la minute près.",1,french,LivraPlus
+"Colis perdu deux fois de suite et aucune solution proposée par le service après-vente.",-1,french,LivraPlus
+"Excellente expérience d'achat, je recommande vivement cette entreprise à mes collègues.",1,french,OptiPro
+"Grosse déception, qualité médiocre et politique de retour beaucoup trop compliquée.",-1,french,OptiPro
+"خدمة العملاء ممتازة وسريعة في حل المشكلة، أنصح بالتعامل معهم بشدة.",1,arabic,AlAhliBank
+"التطبيق سيء جداً ويعلق باستمرار عند محاولة الدفع أو التحويل.",-1,arabic,AlAhliBank
+"التوصيل سريع والطلب وصل ساخناً ومرتباً كما طلبت بالضبط.",1,arabic,TalabatPro
+"تأخر الطلب أكثر من ساعة ونصف ووصل بارداً وناقصاً.",-1,arabic,TalabatPro
+"الموظفون محترمون ومتعاونون جداً، تجربة رائعة في الفرع الجديد.",1,arabic,MisrTelecom
+"أسوأ خدمة إنترنت، انقطاع متكرر ولا يوجد أي رد من الدعم الفني.",-1,arabic,MisrTelecom
+"الأسعار واضحة والتطبيق سهل الاستخدام ويوفر الوقت والجهد.",1,arabic,SwvlRide
+"السائق ألغى الرحلة فجأة وتم خصم المبلغ من المحفظة دون وجه حق.",-1,arabic,SwvlRide
+"جودة المنتجات عالية والتغليف أنيق والضمان حقيقي وموثوق.",1,arabic,RayaStore
+"المنتج مقلد ورديء الجودة وخدمة ما بعد البيع غير متعاونة إطلاقاً.",-1,arabic,RayaStore
+"لم أواجه أي مشكلة منذ اشتراكي قبل عامين، منصة مستقرة وموثوقة.",1,arabic,CloudArabia
+"لا أنصح به أبداً، رسوم مخفية وصعوبة كبيرة في إلغاء الاشتراك.",-1,arabic,CloudArabia
+"فريق الدعم متجاوب للغاية وأنهوا معاملتي في دقائق معدودة.",1,arabic,GulfPay
+"تم سحب المبلغ مرتين من البطاقة ولم أسترد أموالي حتى الآن.",-1,arabic,GulfPay
+"الفندق نظيف والموقع ممتاز والإفطار متنوع ولذيذ جداً.",1,arabic,HiltonCairo
+"الغرفة متسخة والتكييف معطل والخدمة لا ترتقي لمستوى السعر.",-1,arabic,HiltonCairo
+"تجربة شراء موفقة وسرعة في الشحن، سأكرر الطلب بالتأكيد.",1,arabic,SouqExpress
+"تغليف سيء للغاية وصلت الشحنة مكسورة ورفضوا الاستبدال.",-1,arabic,SouqExpress
+"بيئة عمل احترافية وإدارة داعمة وفرص تطور واضحة للموظفين.",1,arabic,TechMENA
+"إدارة سيئة وضغط عمل مبالغ فيه وغياب تام للتقدير أو الشفافية.",-1,arabic,TechMENA

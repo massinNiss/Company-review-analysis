@@ -1,0 +1,307 @@
+{
+  "best_model": "Logistic Regression",
+  "sklearn_version": "1.10.0",
+  "languages": [
+    "arabic",
+    "french",
+    "english"
+  ],
+  "train_rows": 389158,
+  "val_rows": 48644,
+  "test_rows": 48647,
+  "model_size_mb": 1.901,
+  "exported_test_accuracy": 0.9206,
+  "exported_test_f1_macro": 0.9205,
+  "exported_test_roc_auc": 0.9743,
+  "manual_test_rows": 60,
+  "manual_test_accuracy": 0.9167,
+  "manual_test_f1_macro": 0.9165,
+  "comparison": {
+    "Multinomial NB": {
+      "cv_accuracy": 0.8969,
+      "cv_f1_macro": 0.8969,
+      "cv_f1_std": 0.0006,
+      "test_accuracy": 0.8969,
+      "test_f1_macro": 0.8969,
+      "roc_auc": 0.9615,
+      "fit_seconds": 0.1754,
+      "ms_per_review": 0.0003
+    },
+    "Logistic Regression": {
+      "cv_accuracy": 0.9182,
+      "cv_f1_macro": 0.9182,
+      "cv_f1_std": 0.0007,
+      "test_accuracy": 0.9206,
+      "test_f1_macro": 0.9205,
+      "roc_auc": 0.9743,
+      "fit_seconds": 13.6642,
+      "ms_per_review": 0.0003
+    },
+    "Linear SVM": {
+      "cv_accuracy": 0.9186,
+      "cv_f1_macro": 0.9186,
+      "cv_f1_std": 0.0006,
+      "test_accuracy": 0.9211,
+      "test_f1_macro": 0.9211,
+      "roc_auc": 0.9743,
+      "fit_seconds": 10.7237,
+      "ms_per_review": 0.0002
+    }
+  },
+  "f1_per_language": {
+    "Multinomial NB": {
+      "arabic": 0.8548,
+      "french": 0.9266,
+      "english": 0.9017
+    },
+    "Logistic Regression": {
+      "arabic": 0.8833,
+      "french": 0.9399,
+      "english": 0.9326
+    },
+    "Linear SVM": {
+      "arabic": 0.8837,
+      "french": 0.9411,
+      "english": 0.9328
+    },
+    "test_reviews": {
+      "arabic": 14397,
+      "french": 16748,
+      "english": 17502
+    }
+  },
+  "f1_per_source": {
+    "Multinomial NB": {
+      "Amazon_EN": 0.9063,
+      "Amazon_FR": 0.9266,
+      "Glassdoor_2024": 0.5635,
+      "HARD": 0.8474,
+      "original_dataset": 0.8715
+    },
+    "Logistic Regression": {
+      "Amazon_EN": 0.9336,
+      "Amazon_FR": 0.9399,
+      "Glassdoor_2024": 0.8654,
+      "HARD": 0.8701,
+      "original_dataset": 0.9151
+    },
+    "Linear SVM": {
+      "Amazon_EN": 0.934,
+      "Amazon_FR": 0.9411,
+      "Glassdoor_2024": 0.8594,
+      "HARD": 0.8714,
+      "original_dataset": 0.9132
+    },
+    "test_reviews": {
+      "Amazon_EN": 16816,
+      "Amazon_FR": 16748,
+      "Glassdoor_2024": 686,
+      "HARD": 10203,
+      "original_dataset": 4194
+    }
+  },
+  "top_positive_tokens": [
+    {
+      "top_positive_tokens": "great",
+      "pos_weight": 16.527
+    },
+    {
+      "top_positive_tokens": "pas déçu",
+      "pos_weight": 15.176
+    },
+    {
+      "top_positive_tokens": "four stars",
+      "pos_weight": 14.881
+    },
+    {
+      "top_positive_tokens": "pas mal",
+      "pos_weight": 14.56
+    },
+    {
+      "top_positive_tokens": "excellent",
+      "pos_weight": 13.577
+    },
+    {
+      "top_positive_tokens": "parfait",
+      "pos_weight": 13.529
+    },
+    {
+      "top_positive_tokens": "not bad",
+      "pos_weight": 13.438
+    },
+    {
+      "top_positive_tokens": "good",
+      "pos_weight": 13.272
+    },
+    {
+      "top_positive_tokens": "love",
+      "pos_weight": 11.926
+    },
+    {
+      "top_positive_tokens": "perfect",
+      "pos_weight": 11.248
+    },
+    {
+      "top_positive_tokens": "je recommande",
+      "pos_weight": 11.189
+    },
+    {
+      "top_positive_tokens": "bon",
+      "pos_weight": 11.039
+    },
+    {
+      "top_positive_tokens": "nice",
+      "pos_weight": 10.876
+    },
+    {
+      "top_positive_tokens": "رائع",
+      "pos_weight": 10.872
+    },
+    {
+      "top_positive_tokens": "conforme",
+      "pos_weight": 10.358
+    },
+    {
+      "top_positive_tokens": "pas déçue",
+      "pos_weight": 10.187
+    },
+    {
+      "top_positive_tokens": "super",
+      "pos_weight": 10.155
+    },
+    {
+      "top_positive_tokens": "bien",
+      "pos_weight": 9.977
+    },
+    {
+      "top_positive_tokens": "bonne",
+      "pos_weight": 9.955
+    },
+    {
+      "top_positive_tokens": "un peu",
+      "pos_weight": 9.556
+    },
+    {
+      "top_positive_tokens": "superbe",
+      "pos_weight": 9.51
+    },
+    {
+      "top_positive_tokens": "ممتاز",
+      "pos_weight": 9.481
+    },
+    {
+      "top_positive_tokens": "not too",
+      "pos_weight": 9.399
+    },
+    {
+      "top_positive_tokens": "amazing",
+      "pos_weight": 9.397
+    },
+    {
+      "top_positive_tokens": "awesome",
+      "pos_weight": 9.285
+    }
+  ],
+  "top_negative_tokens": [
+    {
+      "top_negative_tokens": "two stars",
+      "neg_weight": -23.727
+    },
+    {
+      "top_negative_tokens": "not",
+      "neg_weight": -17.753
+    },
+    {
+      "top_negative_tokens": "not worth",
+      "neg_weight": -14.712
+    },
+    {
+      "top_negative_tokens": "pas",
+      "neg_weight": -14.44
+    },
+    {
+      "top_negative_tokens": "déçu",
+      "neg_weight": -14.269
+    },
+    {
+      "top_negative_tokens": "décevant",
+      "neg_weight": -13.548
+    },
+    {
+      "top_negative_tokens": "bof",
+      "neg_weight": -13.38
+    },
+    {
+      "top_negative_tokens": "déçue",
+      "neg_weight": -13.281
+    },
+    {
+      "top_negative_tokens": "recommande pas",
+      "neg_weight": -13.051
+    },
+    {
+      "top_negative_tokens": "لا انصح",
+      "neg_weight": -12.956
+    },
+    {
+      "top_negative_tokens": "سيئه",
+      "neg_weight": -12.063
+    },
+    {
+      "top_negative_tokens": "nul",
+      "neg_weight": -11.953
+    },
+    {
+      "top_negative_tokens": "disappointed",
+      "neg_weight": -11.922
+    },
+    {
+      "top_negative_tokens": "horrible",
+      "neg_weight": -11.642
+    },
+    {
+      "top_negative_tokens": "disappointing",
+      "neg_weight": -11.491
+    },
+    {
+      "top_negative_tokens": "not recommend",
+      "neg_weight": -11.101
+    },
+    {
+      "top_negative_tokens": "inutilisable",
+      "neg_weight": -10.953
+    },
+    {
+      "top_negative_tokens": "سيء",
+      "neg_weight": -10.596
+    },
+    {
+      "top_negative_tokens": "poor",
+      "neg_weight": -10.387
+    },
+    {
+      "top_negative_tokens": "not buy",
+      "neg_weight": -10.329
+    },
+    {
+      "top_negative_tokens": "inutile",
+      "neg_weight": -10.307
+    },
+    {
+      "top_negative_tokens": "not good",
+      "neg_weight": -10.192
+    },
+    {
+      "top_negative_tokens": "اسوا",
+      "neg_weight": -10.17
+    },
+    {
+      "top_negative_tokens": "médiocre",
+      "neg_weight": -10.142
+    },
+    {
+      "top_negative_tokens": "non conforme",
+      "neg_weight": -9.984
+    }
+  ]
+}

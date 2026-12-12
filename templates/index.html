@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analyse de Réputation des Entreprises</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <script src="/static/js/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Minimalist Aligned Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">AR</span>
+        <span class="brand-title">Analyse de Réputation</span>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-meta tnum">
+          {{ report.best_model | default("Logistic Regression") }} · F1 {{ "%.1f%%" | format((report.exported_test_f1_macro | default(0)) * 100) }} · AUC {{ "%.3f" | format(report.exported_test_roc_auc | default(0)) }}
+        </span>
+      </div>
+
+      <div class="nav-right">
+        <nav class="nav-tabs" role="tablist" aria-label="Navigation principale">
+          <button type="button" class="nav-tab {% if active_tab == 'tester' %}active{% endif %}" role="tab" aria-selected="{{ 'true' if active_tab == 'tester' else 'false' }}" data-tab="tester">Testeur en direct</button>
+          <button type="button" class="nav-tab {% if active_tab == 'reputation' %}active{% endif %}" role="tab" aria-selected="{{ 'true' if active_tab == 'reputation' else 'false' }}" data-tab="reputation">Analyse CSV</button>
+          <button type="button" class="nav-tab {% if active_tab == 'metrics' %}active{% endif %}" role="tab" aria-selected="{{ 'true' if active_tab == 'metrics' else 'false' }}" data-tab="metrics">Méthodologie</button>
+        </nav>
+        <div class="nav-actions-group">
+          <a class="docs-link" href="/notebooks">NoteBooks</a>
+          <a class="docs-link" href="/docs" target="_blank" rel="noopener">API Docs ↗</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: TESTEUR EN DIRECT -->
+    <section id="tab-tester" class="tab-panel {% if active_tab == 'tester' %}active{% endif %}">
+      <div class="tester-grid">
+        <!-- Left Input Card -->
+        <div class="card tester-card">
+          <div class="card-head">
+            <h2 class="card-title">Tester un avis</h2>
+            <span class="card-caption">Arabe · Français · Anglais</span>
+          </div>
+
+          <textarea
+            id="single-text"
+            class="input-area"
+            dir="auto"
+            placeholder="Saisissez ou collez un avis client ou employé..."
+          ></textarea>
+
+          <div class="preset-row" aria-label="Exemples prédéfinis">
+            <span class="preset-label">Exemples :</span>
+            <button type="button" class="preset-btn" data-text="The customer support team solved my billing issue in less than ten minutes, truly impressive service.">
+              <span class="preset-sign pos">+</span> EN Support
+            </button>
+            <button type="button" class="preset-btn" data-text="Worst telecom provider I have ever used, constant signal drops and zero compensation.">
+              <span class="preset-sign neg">−</span> EN Telecom
+            </button>
+            <button type="button" class="preset-btn" data-text="Service client très réactif et livraison reçue dès le lendemain en parfait état.">
+              <span class="preset-sign pos">+</span> FR Livraison
+            </button>
+            <button type="button" class="preset-btn" data-text="Des frais cachés prélevés sans préavis et un service client injoignable.">
+              <span class="preset-sign neg">−</span> FR Frais
+            </button>
+            <button type="button" class="preset-btn" data-text="خدمة العملاء ممتازة وسريعة في حل المشكلة، أنصح بالتعامل معهم بشدة.">
+              <span class="preset-sign pos">+</span> AR خدمة
+            </button>
+            <button type="button" class="preset-btn" data-text="التطبيق سيء جداً ويعلق باستمرار عند محاولة الدفع أو التحويل.">
+              <span class="preset-sign neg">−</span> AR تطبيق
+            </button>
+          </div>
+
+          <div class="card-footer">
+            <div class="threshold-wrap">
+              <label class="threshold-label" for="single-threshold">Seuil « À vérifier »</label>
+              <input id="single-threshold" class="range-slider" type="range" min="0.50" max="0.90" step="0.05" value="{{ default_threshold }}" />
+              <span id="threshold-val" class="threshold-val">{{ "%.2f" | format(default_threshold) }}</span>
+            </div>
+
+            <button id="btn-predict" type="button" class="btn btn-primary">
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="btn-label">Analyser</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Output Card -->
+        <div class="card tester-card">
+          <div class="card-head">
+            <h2 class="card-title">Résultat &amp; explicabilité</h2>
+            <span id="res-script-caption" class="card-caption mono"></span>
+          </div>
+
+          <!-- Empty State -->
+          <div id="single-placeholder" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <div class="empty-title">En attente d'analyse</div>
+            <div class="empty-desc">Entrez un texte ou sélectionnez un exemple pour afficher la polarité et les mots clés.</div>
+          </div>
+
+          <!-- Result State -->
+          <div id="single-output" class="result-body" style="display:none;">
+            <div>
+              <div class="verdict-header">
+                <div id="res-hero" class="verdict-text pos">Positif</div>
+                <span id="res-review-flag" class="tag warn" style="display:none;">À vérifier</span>
+              </div>
+              <div id="res-meta" class="verdict-sub tnum"></div>
+            </div>
+
+            <div class="meter-box">
+              <div class="meter-row">
+                <span class="muted">Confiance</span>
+                <strong id="res-confidence" class="mono"></strong>
+              </div>
+              <div class="meter-track">
+                <div id="res-meter" class="meter-fill"></div>
+              </div>
+              <div id="res-probs" class="card-caption mono"></div>
+            </div>
+
+            <div>
+              <div class="section-label">Mots influents</div>
+              <div id="res-tokens" class="token-wrap" dir="auto"></div>
+            </div>
+
+            <div class="clean-strip">
+              <span class="muted">Normalisé :</span>
+              <span id="res-clean" class="mono" dir="auto"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ANALYSE CSV -->
+    <section id="tab-reputation" class="tab-panel {% if active_tab == 'reputation' %}active{% endif %}">
+      <div class="card mb-20">
+        <div class="card-head">
+          <h2 class="card-title">Analyse par lot (CSV)</h2>
+          <a class="btn btn-secondary btn-sm" href="/sample-csv">Télécharger sample_reviews.csv</a>
+        </div>
+        <p class="muted small">
+          Le fichier CSV doit inclure une colonne <span class="mono">text</span> (et optionnellement <span class="mono">company</span>) pour calculer le score de réputation moyen sur <span class="mono">[-1.00, +1.00]</span>.
+        </p>
+
+        <div class="card-footer">
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input id="csv-file" class="file-input-hidden" type="file" accept=".csv" />
+            <label for="csv-file" class="file-trigger">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span id="file-name-label" class="file-name">Choisir un fichier CSV…</span>
+            </label>
+
+            <button id="btn-upload-csv" type="button" class="btn btn-primary">
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="btn-label">Analyser le CSV</span>
+            </button>
+            <button id="btn-load-sample" type="button" class="btn btn-secondary">
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="btn-label">Échantillon démo (252)</span>
+            </button>
+          </div>
+
+          <div class="threshold-wrap">
+            <label class="threshold-label" for="batch-threshold">Seuil « À vérifier »</label>
+            <input id="batch-threshold" class="range-slider" type="range" min="0.50" max="0.90" step="0.05" value="{{ default_threshold }}" />
+            <span id="batch-threshold-val" class="threshold-val">{{ "%.2f" | format(default_threshold) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="batch-results" style="display:none;">
+        <div id="batch-warning-banner" class="notice-bar" style="display:none;"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Total avis</div><div class="kpi-value" id="kpi-total">0</div><div class="kpi-sub">Échantillon traité</div></div>
+          <div class="kpi-card"><div class="kpi-label">Score global</div><div class="kpi-value" id="kpi-score">0.00</div><div class="kpi-sub">Échelle -1.00 à +1.00</div></div>
+          <div class="kpi-card"><div class="kpi-label">Avis positifs</div><div class="kpi-value" id="kpi-pos" style="color:var(--pos);">0%</div><div class="kpi-sub" id="kpi-pos-count"></div></div>
+          <div class="kpi-card"><div class="kpi-label">Avis négatifs</div><div class="kpi-value" id="kpi-neg" style="color:var(--neg);">0%</div><div class="kpi-sub" id="kpi-neg-count"></div></div>
+          <div class="kpi-card"><div class="kpi-label">Confiance moyenne</div><div class="kpi-value" id="kpi-conf">0%</div><div class="kpi-sub" id="kpi-review-count"></div></div>
+        </div>
+
+        <div class="grid-2 mb-20">
+          <div class="card">
+            <div class="card-head"><h3 class="card-title">Répartition Positif / Négatif</h3></div>
+            <div class="chart-box"><canvas id="chart-polarity"></canvas></div>
+          </div>
+          <div class="card" id="company-chart-card">
+            <div class="card-head"><h3 class="card-title">Score par entreprise</h3></div>
+            <div class="chart-box"><canvas id="chart-companies"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card mb-20" id="company-table-card">
+          <div class="card-head"><h3 class="card-title">Classement des entreprises</h3></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Entreprise</th>
+                  <th class="num">Avis</th>
+                  <th class="num">Score</th>
+                  <th class="num">% Positif</th>
+                  <th class="num">Confiance</th>
+                  <th class="num">À vérifier</th>
+                  <th>Fiabilité</th>
+                </tr>
+              </thead>
+              <tbody id="company-ranking-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <h3 class="card-title">Détail des prédictions</h3>
+            <div class="toolbar-controls">
+              <select id="filter-company" class="select-control"><option value="">Toutes les entreprises</option></select>
+              <select id="filter-polarity" class="select-control">
+                <option value="">Toutes polarités</option>
+                <option value="1">Positif (+1)</option>
+                <option value="-1">Négatif (-1)</option>
+              </select>
+              <label class="threshold-label" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                <input id="filter-review-only" type="checkbox" /> À vérifier uniquement
+              </label>
+              <button id="btn-export-csv" type="button" class="btn btn-secondary btn-sm">Exporter CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="num">#</th>
+                  <th>Entreprise</th>
+                  <th>Avis</th>
+                  <th>Script</th>
+                  <th>Polarité</th>
+                  <th class="num">Confiance</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody id="predictions-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: METHODOLOGIE -->
+    <section id="tab-metrics" class="tab-panel {% if active_tab == 'metrics' %}active{% endif %}">
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Entraînement</div><div class="kpi-value">{{ "{:,}".format(report.train_rows | default(0)) }}</div><div class="kpi-sub">Arabe, Français, Anglais</div></div>
+        <div class="kpi-card"><div class="kpi-label">Test intact</div><div class="kpi-value">{{ "{:,}".format(report.test_rows | default(0)) }}</div><div class="kpi-sub">Dédupliqué sans fuite</div></div>
+        <div class="kpi-card"><div class="kpi-label">Test Macro F1</div><div class="kpi-value" style="color:var(--pos);">{{ "%.4f" | format(report.exported_test_f1_macro | default(0)) }}</div><div class="kpi-sub">ROC AUC {{ "%.4f" | format(report.exported_test_roc_auc | default(0)) }}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Test manuel</div><div class="kpi-value">{{ "%.1f%%" | format((report.manual_test_accuracy | default(0)) * 100) }}</div><div class="kpi-sub">{{ report.manual_test_rows | default(60) }} avis d'entreprises</div></div>
+        <div class="kpi-card"><div class="kpi-label">Taille exportée</div><div class="kpi-value">{{ report.model_size_mb | default(0) }} Mo</div><div class="kpi-sub">scikit-learn {{ report.sklearn_version | default("") }}</div></div>
+      </div>
+
+      <div class="grid-2 mb-20">
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">Comparaison des modèles</h3></div>
+          <div class="chart-box"><canvas id="chart-models"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">Macro F1 par langue et par source</h3></div>
+          <div class="chart-box"><canvas id="chart-langs"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-20">
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">Mots les plus positifs</h3></div>
+          <div id="global-pos-tokens" class="token-wrap" dir="auto"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">Mots les plus négatifs</h3></div>
+          <div id="global-neg-tokens" class="token-wrap" dir="auto"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3 class="card-title">Rigueur méthodologique &amp; limites</h3></div>
+        <ul class="small muted" style="padding-left:18px; margin:0; line-height:1.75;">
+          <li><strong style="color:var(--ink);">Fuite corrigée (HARD) :</strong> suppression des préfixes automatiques Booking.com (<span class="mono">استثنائي</span>, <span class="mono">ضعيف جداً</span>, etc.) sur les avis hôteliers arabes.</li>
+          <li><strong style="color:var(--ink);">Déduplication globale :</strong> aucun doublon normalisé ni texte contradictoire entre entraînement, validation et test.</li>
+          <li><strong style="color:var(--ink);">Périmètre linguistique :</strong> entraînement ciblé sur l'arabe, le français et l'anglais (darija exclu à cette étape faute de volume : 714 avis).</li>
+          <li><strong style="color:var(--ink);">Transfert de domaine :</strong> validation complémentaire sur <span class="mono">Glassdoor_2024</span>, <span class="mono">original_dataset</span> et <span class="mono">test_manual.csv</span>.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    Chart.defaults.color = "#71717A";
+    Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif';
+
+    // Tab Navigation
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-tab").forEach(b => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // File name label sync
+    const csvInput = document.getElementById("csv-file");
+    csvInput.addEventListener("change", () => {
+      const lbl = document.getElementById("file-name-label");
+      lbl.textContent = csvInput.files.length ? csvInput.files[0].name : "Choisir un fichier CSV…";
+    });
+
+    // Threshold sliders
+    const singleThresh = document.getElementById("single-threshold");
+    singleThresh.addEventListener("input", () => {
+      document.getElementById("threshold-val").textContent = parseFloat(singleThresh.value).toFixed(2);
+    });
+    const batchThresh = document.getElementById("batch-threshold");
+    batchThresh.addEventListener("input", () => {
+      document.getElementById("batch-threshold-val").textContent = parseFloat(batchThresh.value).toFixed(2);
+    });
+
+    function setLoading(btn, isLoading, label) {
+      if (!btn.dataset.defaultLabel) {
+        btn.dataset.defaultLabel = btn.querySelector(".btn-label").textContent;
+      }
+      btn.disabled = isLoading;
+      btn.classList.toggle("loading", isLoading);
+      btn.querySelector(".btn-label").textContent = isLoading ? label : btn.dataset.defaultLabel;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    // Preset examples
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("single-text").value = btn.dataset.text;
+        runSinglePredict();
+      });
+    });
+
+    // Single Review Prediction
+    async function runSinglePredict() {
+      const text = document.getElementById("single-text").value.trim();
+      if (!text) return;
+      const btn = document.getElementById("btn-predict");
+      const threshold = parseFloat(singleThresh.value);
+
+      setLoading(btn, true, "Analyse...");
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, threshold })
+        });
+        const data = await res.json();
+        if (!res.ok) { alert(data.detail || "Erreur"); return; }
+
+        document.getElementById("single-placeholder").style.display = "none";
+        document.getElementById("single-output").style.display = "flex";
+        document.getElementById("res-script-caption").textContent = "script: " + data.script;
+
+        const hero = document.getElementById("res-hero");
+        const reviewChip = document.getElementById("res-review-flag");
+        hero.textContent = data.polarity === 1 ? "Positif" : "Négatif";
+        if (data.needs_review) {
+          hero.className = "verdict-text warn";
+          reviewChip.style.display = "inline-flex";
+        } else {
+          hero.className = "verdict-text " + (data.polarity === 1 ? "pos" : "neg");
+          reviewChip.style.display = "none";
+        }
+
+        const polTag = data.polarity === 1 ? "+1" : "-1";
+        document.getElementById("res-meta").textContent = `Polarité ${polTag} · Seuil ${(data.threshold * 100).toFixed(0)}%`;
+
+        const confPct = (data.confidence * 100).toFixed(1) + "%";
+        document.getElementById("res-confidence").textContent = confPct;
+        const meter = document.getElementById("res-meter");
+        meter.style.width = confPct;
+        meter.style.background = data.needs_review ? "var(--warn-fill)" : (data.polarity === 1 ? "var(--pos-fill)" : "var(--neg-fill)");
+
+        document.getElementById("res-probs").textContent =
+          `P(Positif) ${(data.prob_positive * 100).toFixed(1)}%  ·  P(Négatif) ${(data.prob_negative * 100).toFixed(1)}%`;
+
+        document.getElementById("res-clean").textContent = data.clean_text || "(vide)";
+
+        const tokBox = document.getElementById("res-tokens");
+        tokBox.innerHTML = "";
+        if (data.influential_tokens.length === 0) {
+          tokBox.innerHTML = '<span class="muted small">Aucun mot connu du vocabulaire trouvé.</span>';
+        } else {
+          data.influential_tokens.forEach(t => {
+            const el = document.createElement("span");
+            el.className = "token-chip " + (t.direction === "positive" ? "pos" : "neg");
+            const sign = t.contribution > 0 ? "+" : "";
+            el.innerHTML = `<span dir="auto">${escapeHtml(t.token)}</span><span class="token-wt">${sign}${t.contribution.toFixed(2)}</span>`;
+            tokBox.appendChild(el);
+          });
+        }
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+    document.getElementById("btn-predict").addEventListener("click", runSinglePredict);
+
+    // Batch Dashboard
+    let lastBatchData = null;
+    let polarityChart = null;
+    let companiesChart = null;
+
+    function renderBatchDashboard(data) {
+      lastBatchData = data;
+      const s = data.summary;
+      document.getElementById("batch-results").style.display = "block";
+
+      const banner = document.getElementById("batch-warning-banner");
+      if (s.low_sample_warning) {
+        banner.style.display = "block";
+        banner.textContent = `Avertissement statistique : cet échantillon contient ${s.total_reviews} avis (< ${s.low_sample_threshold}). Le score de réputation doit être interprété avec prudence.`;
+      } else {
+        banner.style.display = "none";
+      }
+
+      document.getElementById("kpi-total").textContent = s.total_reviews.toLocaleString();
+      const scoreEl = document.getElementById("kpi-score");
+      scoreEl.textContent = (s.reputation_score >= 0 ? "+" : "") + s.reputation_score.toFixed(2);
+      scoreEl.style.color = s.reputation_score >= 0 ? "var(--pos)" : "var(--neg)";
+      document.getElementById("kpi-pos").textContent = s.positive_pct.toFixed(1) + "%";
+      document.getElementById("kpi-pos-count").textContent = `${s.positive_count} avis`;
+      document.getElementById("kpi-neg").textContent = s.negative_pct.toFixed(1) + "%";
+      document.getElementById("kpi-neg-count").textContent = `${s.negative_count} avis`;
+      document.getElementById("kpi-conf").textContent = (s.avg_confidence * 100).toFixed(1) + "%";
+      document.getElementById("kpi-review-count").textContent = `${s.needs_review_count} à vérifier (< ${(s.threshold * 100).toFixed(0)}%)`;
+
+      if (polarityChart) polarityChart.destroy();
+      polarityChart = new Chart(document.getElementById("chart-polarity"), {
+        type: "doughnut",
+        data: {
+          labels: ["Positif (+1)", "Négatif (-1)"],
+          datasets: [{ data: [s.positive_count, s.negative_count], backgroundColor: ["#16A34A", "#E11D48"], borderWidth: 2, borderColor: "#FFFFFF" }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "66%",
+          plugins: { legend: { position: "bottom", labels: { color: "#18181B", padding: 16 } } }
+        }
+      });
+
+      const hasComp = data.company_ranking && data.company_ranking.length > 0;
+      document.getElementById("company-chart-card").style.display = hasComp ? "flex" : "none";
+      document.getElementById("company-table-card").style.display = hasComp ? "flex" : "none";
+
+      const compSelect = document.getElementById("filter-company");
+      compSelect.innerHTML = '<option value="">Toutes les entreprises</option>';
+
+      if (hasComp) {
+        if (companiesChart) companiesChart.destroy();
+        companiesChart = new Chart(document.getElementById("chart-companies"), {
+          type: "bar",
+          data: {
+            labels: data.company_ranking.map(c => c.company),
+            datasets: [{
+              label: "Score (-1 à +1)",
+              data: data.company_ranking.map(c => c.reputation_score),
+              backgroundColor: data.company_ranking.map(c => c.reputation_score >= 0 ? "#16A34A" : "#E11D48"),
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { min: -1, max: 1, ticks: { color: "#71717A" }, grid: { color: "#F4F4F5" } },
+              y: { ticks: { color: "#18181B", font: { size: 11 } }, grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+
+        const tbody = document.getElementById("company-ranking-body");
+        tbody.innerHTML = "";
+        data.company_ranking.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c.company;
+          opt.textContent = `${c.company} (${c.total_reviews})`;
+          compSelect.appendChild(opt);
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${escapeHtml(c.company)}</strong></td>
+            <td class="num">${c.total_reviews}</td>
+            <td class="num"><span class="tag ${c.reputation_score >= 0 ? "pos" : "neg"}">${c.reputation_score >= 0 ? "+" : ""}${c.reputation_score.toFixed(2)}</span></td>
+            <td class="num">${c.positive_pct.toFixed(1)}%</td>
+            <td class="num">${(c.avg_confidence * 100).toFixed(1)}%</td>
+            <td class="num">${c.needs_review_count}</td>
+            <td>${c.low_sample_warning ? '<span class="tag warn">&lt; 30 avis</span>' : '<span class="tag pos">OK</span>'}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      renderPredictionsTable();
+    }
+
+    function renderPredictionsTable() {
+      if (!lastBatchData) return;
+      const comp = document.getElementById("filter-company").value;
+      const pol = document.getElementById("filter-polarity").value;
+      const reviewOnly = document.getElementById("filter-review-only").checked;
+
+      const filtered = lastBatchData.predictions.filter(r => {
+        if (comp && r.company !== comp) return false;
+        if (pol && String(r.polarity) !== pol) return false;
+        if (reviewOnly && !r.needs_review) return false;
+        return true;
+      }).slice(0, 200);
+
+      const tbody = document.getElementById("predictions-body");
+      tbody.innerHTML = "";
+      filtered.forEach(r => {
+        const tr = document.createElement("tr");
+        const safeText = escapeHtml(r.text);
+        tr.innerHTML = `
+          <td class="num muted">${r.index + 1}</td>
+          <td>${r.company ? escapeHtml(r.company) : "—"}</td>
+          <td class="${r.script === "arabic" ? "rtl" : ""}" dir="auto" style="max-width:440px;">${safeText.slice(0, 240)}${safeText.length > 240 ? "…" : ""}</td>
+          <td class="muted">${r.script}</td>
+          <td><span class="tag ${r.polarity === 1 ? "pos" : "neg"}">${r.label}</span></td>
+          <td class="num">${(r.confidence * 100).toFixed(1)}%</td>
+          <td>${r.needs_review ? '<span class="tag warn">À vérifier</span>' : '<span class="tag neutral">Validé</span>'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("filter-company").addEventListener("change", renderPredictionsTable);
+    document.getElementById("filter-polarity").addEventListener("change", renderPredictionsTable);
+    document.getElementById("filter-review-only").addEventListener("change", renderPredictionsTable);
+
+    document.getElementById("btn-load-sample").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-load-sample");
+      const t = parseFloat(batchThresh.value);
+      setLoading(btn, true, "Chargement...");
+      try {
+        const res = await fetch(`/predict/sample?threshold=${t}`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) { alert(data.detail || "Erreur"); return; }
+        renderBatchDashboard(data);
+      } finally {
+        setLoading(btn, false);
+      }
+    });
+
+    document.getElementById("btn-upload-csv").addEventListener("click", async () => {
+      if (!csvInput.files.length) { alert("Sélectionnez un fichier CSV d'abord."); return; }
+      const btn = document.getElementById("btn-upload-csv");
+      const form = new FormData();
+      form.append("file", csvInput.files[0]);
+      form.append("threshold", batchThresh.value);
+      setLoading(btn, true, "Analyse...");
+      try {
+        const res = await fetch("/predict/batch", { method: "POST", body: form });
+        const data = await res.json();
+        if (!res.ok) { alert(data.detail || "Erreur"); return; }
+        renderBatchDashboard(data);
+      } finally {
+        setLoading(btn, false);
+      }
+    });
+
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      if (!lastBatchData) return;
+      const rows = [["index", "company", "script", "polarity", "label", "confidence", "needs_review", "text"]];
+      lastBatchData.predictions.forEach(r => {
+        const escaped = '"' + String(r.text).replace(/"/g, '""') + '"';
+        rows.push([r.index, r.company || "", r.script, r.polarity, r.label, r.confidence, r.needs_review, escaped]);
+      });
+      const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "reputation_predictions.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Tab 3: Metrics Charts
+    async function loadMetricsCharts() {
+      const res = await fetch("/api/metrics");
+      const m = await res.json();
+      if (!m || !m.comparison) return;
+
+      const modelNames = Object.keys(m.comparison);
+      new Chart(document.getElementById("chart-models"), {
+        type: "bar",
+        data: {
+          labels: modelNames,
+          datasets: [
+            { label: "CV Macro F1", data: modelNames.map(k => m.comparison[k].cv_f1_macro), backgroundColor: "#A1A1AA", borderRadius: 4 },
+            { label: "Test Macro F1", data: modelNames.map(k => m.comparison[k].test_f1_macro), backgroundColor: "#2B4C7E", borderRadius: 4 },
+            { label: "Test ROC AUC", data: modelNames.map(k => m.comparison[k].roc_auc), backgroundColor: "#16A34A", borderRadius: 4 },
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 0.8, max: 1.0, ticks: { color: "#71717A" }, grid: { color: "#F4F4F5" } },
+            x: { ticks: { color: "#18181B" }, grid: { display: false } }
+          },
+          plugins: { legend: { position: "bottom", labels: { color: "#18181B", padding: 14 } } }
+        }
+      });
+
+      const bestModel = m.best_model || "Logistic Regression";
+      const langMap = (m.f1_per_language && m.f1_per_language[bestModel]) || {};
+      const srcMap = (m.f1_per_source && m.f1_per_source[bestModel]) || {};
+      const labels = [...Object.keys(langMap).map(k => "Langue : " + k), ...Object.keys(srcMap).map(k => "Source : " + k)];
+      const vals = [...Object.values(langMap), ...Object.values(srcMap)];
+
+      new Chart(document.getElementById("chart-langs"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{ label: `Macro F1 (${bestModel})`, data: vals, backgroundColor: "#2B4C7E", borderRadius: 4 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 0.75, max: 1.0, ticks: { color: "#71717A" }, grid: { color: "#F4F4F5" } },
+            x: { ticks: { color: "#18181B", font: { size: 11 } }, grid: { display: false } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const posBox = document.getElementById("global-pos-tokens");
+      (m.top_positive_tokens || []).slice(0, 15).forEach(t => {
+        const el = document.createElement("span");
+        el.className = "token-chip pos";
+        el.innerHTML = `<span dir="auto">${escapeHtml(t.top_positive_tokens)}</span><span class="token-wt">+${t.pos_weight}</span>`;
+        posBox.appendChild(el);
+      });
+
+      const negBox = document.getElementById("global-neg-tokens");
+      (m.top_negative_tokens || []).slice(0, 15).forEach(t => {
+        const el = document.createElement("span");
+        el.className = "token-chip neg";
+        el.innerHTML = `<span dir="auto">${escapeHtml(t.top_negative_tokens)}</span><span class="token-wt">${t.neg_weight}</span>`;
+        negBox.appendChild(el);
+      });
+    }
+    loadMetricsCharts();
+  </script>
+</body>
+</html>

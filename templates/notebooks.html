@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ current.meta.title }} — Analyse de Réputation des Entreprises</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <style>{{ current.pygments_css | safe }}</style>
+</head>
+<body class="nb-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">AR</span>
+        <span class="brand-title">Analyse de Réputation</span>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-meta tnum">
+          {{ report.best_model | default("Logistic Regression") }} · F1 {{ "%.1f%%" | format((report.exported_test_f1_macro | default(0)) * 100) }} · AUC {{ "%.3f" | format(report.exported_test_roc_auc | default(0)) }}
+        </span>
+      </div>
+
+      <div class="nav-right">
+        <nav class="nav-tabs" aria-label="Navigation principale">
+          <a class="nav-tab" href="/?tab=tester">Testeur en direct</a>
+          <a class="nav-tab" href="/?tab=reputation">Analyse CSV</a>
+          <a class="nav-tab" href="/?tab=metrics">Méthodologie</a>
+        </nav>
+        <div class="nav-actions-group">
+          <a class="docs-link active" href="/notebooks">NoteBooks</a>
+          <a class="docs-link" href="/docs" target="_blank" rel="noopener">API Docs ↗</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container nb-container">
+    <div class="nb-layout">
+      <!-- Left Sidebar: Notebook Selector + Section Outline (Independent Scroll) -->
+      <aside id="nb-sidebar" class="nb-sidebar">
+        <div class="card nb-side-card">
+          <div class="nb-side-group">
+            <div class="nb-side-heading">Notebooks</div>
+            {% for nb in notebooks %}
+              <a class="nb-item {% if nb.slug == current.meta.slug %}active{% endif %}" href="/notebooks/{{ nb.slug }}">
+                <div class="nb-item-title">{{ nb.title }}</div>
+                <div class="nb-item-sub">{{ nb.subtitle }}</div>
+              </a>
+            {% endfor %}
+          </div>
+
+          {% if current.toc %}
+          <div class="nb-side-group">
+            <div class="nb-side-heading">Sections</div>
+            <nav class="nb-toc" aria-label="Table des matières">
+              {% for item in current.toc %}
+                <a class="nb-toc-link lvl-{{ item.level }}" href="#{{ item.id }}">{{ item.text }}</a>
+              {% endfor %}
+            </nav>
+          </div>
+          {% endif %}
+        </div>
+      </aside>
+
+      <!-- Main Notebook Viewer Card (Independent Scroll) -->
+      <section id="nb-main" class="nb-main">
+        <div class="card">
+          <div class="nb-header-bar">
+            <div>
+              <h1 class="nb-doc-title">{{ current.meta.title }}</h1>
+              <div class="nb-doc-meta mono">
+                {{ current.meta.rel_path }} · {{ current.total_cells }} cellules ({{ current.code_cells }} code)
+              </div>
+            </div>
+
+            <div class="toolbar-controls">
+              <label class="threshold-label" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                <input id="toggle-code-cells" type="checkbox" checked /> Afficher le code
+              </label>
+              <a class="btn btn-secondary btn-sm" href="/notebooks/{{ current.meta.slug }}/download">Télécharger .ipynb</a>
+            </div>
+          </div>
+
+          <div id="nb-cells-container" class="nb-cells">
+            {% for cell in current.cells %}
+              {% if cell.cell_type == "markdown" %}
+                <article class="nb-cell nb-md">
+                  {{ cell.html | safe }}
+                </article>
+              {% elif cell.cell_type == "code" %}
+                <article class="nb-cell nb-code-cell">
+                  <div class="nb-code-wrap">
+                    <div class="nb-in-label mono">In [{{ cell.exec_count }}]</div>
+                    <div class="nb-code-body">{{ cell.code_html | safe }}</div>
+                  </div>
+                  {% if cell.outputs %}
+                    <div class="nb-outputs">
+                      {% for out in cell.outputs %}
+                        {% if out.kind == "stream" %}
+                          <pre class="nb-stream">{{ out.html | safe }}</pre>
+                        {% elif out.kind == "error" %}
+                          <pre class="nb-error">{{ out.html | safe }}</pre>
+                        {% elif out.kind == "image" %}
+                          <div class="nb-plot-wrap">{{ out.html | safe }}</div>
+                        {% elif out.kind == "html" %}
+                          <div class="nb-html-wrap">{{ out.html | safe }}</div>
+                        {% elif out.kind == "plain" %}
+                          <pre class="nb-plain">{{ out.html | safe }}</pre>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </article>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const toggleCode = document.getElementById("toggle-code-cells");
+    const cellsBox = document.getElementById("nb-cells-container");
+    toggleCode.addEventListener("change", () => {
+      cellsBox.classList.toggle("hide-code", !toggleCode.checked);
+    });
+
+    // Independent dual-pane smooth TOC scrolling + active scroll-spy
+    const nbMain = document.getElementById("nb-main");
+    const tocLinks = Array.from(document.querySelectorAll(".nb-toc-link"));
+
+    function setActiveToc(id) {
+      tocLinks.forEach(link => {
+        const isMatch = link.getAttribute("href") === "#" + id;
+        link.classList.toggle("active", isMatch);
+      });
+    }
+
+    function scrollMainToId(id, smooth = true) {
+      const target = document.getElementById(id);
+      if (!target) return;
+      const isDesktopDual = window.innerWidth > 960 && nbMain.scrollHeight > nbMain.clientHeight;
+      if (isDesktopDual) {
+        const mainRect = nbMain.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const top = nbMain.scrollTop + (targetRect.top - mainRect.top) - 16;
+        nbMain.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+      } else {
+        target.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+      }
+      setActiveToc(id);
+    }
+
+    tocLinks.forEach(link => {
+      link.addEventListener("click", (e) => {
+        const href = link.getAttribute("href") || "";
+        if (!href.startsWith("#")) return;
+        e.preventDefault();
+        const id = href.slice(1);
+        history.replaceState(null, "", "#" + id);
+        scrollMainToId(id, true);
+      });
+    });
+
+    // Scroll-spy on right notebook pane
+    const headings = tocLinks
+      .map(l => document.getElementById((l.getAttribute("href") || "").slice(1)))
+      .filter(Boolean);
+
+    function updateSpy() {
+      if (!headings.length) return;
+      const refTop = window.innerWidth > 960 ? nbMain.getBoundingClientRect().top + 48 : 100;
+      let currentId = headings[0].id;
+      for (const h of headings) {
+        if (h.getBoundingClientRect().top <= refTop) {
+          currentId = h.id;
+        } else {
+          break;
+        }
+      }
+      setActiveToc(currentId);
+    }
+
+    nbMain.addEventListener("scroll", updateSpy, { passive: true });
+    window.addEventListener("scroll", updateSpy, { passive: true });
+
+    if (window.location.hash && window.location.hash.length > 1) {
+      scrollMainToId(window.location.hash.slice(1), false);
+    } else {
+      updateSpy();
+    }
+  </script>
+</body>
+</html>

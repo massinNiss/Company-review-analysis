@@ -1,0 +1,22 @@
+# Raw and large processed datasets
+data_sets/
+data/processed/
+data/raw/
+
+# Archives & local environments
+*.zip
+.venv/
+venv/
+.env
+
+# Python / Jupyter caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
