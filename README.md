@@ -4,6 +4,9 @@ A binary sentiment classification system (`+1` positive / `-1` negative) for eva
 
 It combines a leak-free data preparation pipeline, a lightweight TF-IDF + Logistic Regression model (`1.90 MB`), and a FastAPI web application with a live token-level explainer, batch CSV company reputation analytics, OpenAPI docs, and an integrated notebook viewer.
 
+**Live Demo:** https://company-review-analysis-production.up.railway.app/  
+Try the [Interactive Dashboard](https://company-review-analysis-production.up.railway.app/), [Notebooks Viewer](https://company-review-analysis-production.up.railway.app/notebooks), and [Swagger API Docs](https://company-review-analysis-production.up.railway.app/docs).
+
 ---
 
 ## Features
@@ -114,9 +117,9 @@ To re-run the notebooks from scratch locally, place the raw datasets under `data
    docker run -p 8000:7860 -e PORT=7860 sentiment-analysis
    ```
 
-2. **Deploy with Docker (e.g., Railway / Render):**
-   * Push the repository to GitHub (`.gitignore` excludes `data_sets/` and `data/processed/`).
-   * Connect the GitHub repository to your cloud provider; the included `Dockerfile` installs `requirements-prod.txt` and binds to `$PORT` automatically.
+2. **Deployed on Railway:**
+   * Live URL: https://company-review-analysis-production.up.railway.app/
+   * Connected to the GitHub repository; the included `Dockerfile` installs `requirements-prod.txt` and binds to `$PORT` automatically.
 
 ---
 
